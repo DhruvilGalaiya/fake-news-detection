@@ -1,0 +1,32 @@
+# environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# secrets
+.env
+*.pem
+
+# data & model artifacts (fetched by scripts)
+data/
+models/*
+!models/README.md
+.cache/
+*.pkl
+*.joblib
+*.safetensors
+*.onnx
+*.bin
+
+# local only
+_legacy/
+*.docx
+.DS_Store
+extension/*.zip
+
+# run logs (numbers are in reports/metrics.json)
+reports/*.log

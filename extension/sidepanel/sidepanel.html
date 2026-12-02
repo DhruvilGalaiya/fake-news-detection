@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VeriLens report</title>
+  <link rel="stylesheet" href="../shared/ui.css" />
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="../icons/icon32.png" alt="" /> VeriLens <small>live credibility report</small></div>
+    <span id="status" class="tag" title="Backend status"><span class="dot"></span> backend</span>
+  </header>
+
+  <main id="report">
+    <section class="card empty" id="empty">
+      <h2>Nothing checked yet</h2>
+      <p class="muted">Open a news article (VeriLens scans it automatically), right-click selected text → <b>Verify with VeriLens</b>, or paste a claim below.</p>
+    </section>
+  </main>
+
+  <section class="card manual">
+    <label for="manual" class="muted">Verify any claim, post or paragraph</label>
+    <textarea id="manual" rows="3" placeholder="e.g. “The WHO declared a new global pandemic yesterday.”"></textarea>
+    <div class="row"><button id="go" class="btn">Verify</button><button id="rescan" class="btn ghost">Re-scan page</button></div>
+  </section>
+
+  <footer class="muted">VeriLens weighs fact-checks and trusted reporting above model guesses. Treat every verdict as a starting point, not the last word.</footer>
+  <script src="../shared/verdicts.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>VeriLens</title>
+  <link rel="stylesheet" href="../shared/ui.css" />
+  <style>
+    body { width: 330px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    header { display: flex; justify-content: space-between; align-items: center; }
+    .v { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; border-top: 4px solid var(--c, #94a3b8); }
+    .v .label { font: 700 19px/1.15 var(--serif); color: var(--c); }
+    .v p { margin: 4px 0 0; color: var(--ink-2); font-size: 12px; }
+    .row { display: flex; gap: 8px; }
+    .row .btn { flex: 1; }
+    label.toggle { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 2px 0; }
+    .src { font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="../icons/icon32.png" alt="" /> VeriLens</div>
+    <span id="status" class="tag"><span class="dot"></span> …</span>
+  </header>
+  <section id="result" class="card"><span class="muted">Checking this tab…</span></section>
+  <div class="row">
+    <button id="scan" class="btn">Scan this page</button>
+    <button id="panel" class="btn ghost">Full report</button>
+  </div>
+  <section class="card">
+    <label class="toggle">Auto-scan news articles <input type="checkbox" id="autoScan" /></label>
+    <label class="toggle">Badges on social feeds <input type="checkbox" id="socialBadges" /></label>
+    <label class="toggle">Highlight suspicious sentences <input type="checkbox" id="highlight" /></label>
+    <div style="margin-top:6px"><a href="#" id="options">Settings & backend URL →</a></div>
+  </section>
+  <script src="../shared/verdicts.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

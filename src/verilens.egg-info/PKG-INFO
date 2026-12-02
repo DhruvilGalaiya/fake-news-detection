@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: verilens
+Version: 2.0.0
+Summary: Real-time misinformation detection: ML + transformers + live evidence verification + Chrome extension
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown

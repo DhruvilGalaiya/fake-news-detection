@@ -1,0 +1,36 @@
+/* VeriLens shared design tokens (popup, side panel, options) */
+:root {
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --soft: #f8fafc;
+  --card: #ffffff;
+  --accent: #1d4ed8;
+  --radius: 12px;
+  --font: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --serif: "Iowan Old Style", "Charter", "Georgia", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e2e8f0; --ink-2: #cbd5e1; --muted: #94a3b8; --line: #1e293b; --soft: #0b1220; --card: #111827; --accent: #60a5fa; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.5 var(--font); color: var(--ink); background: var(--soft); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { margin: 0; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -.01em; }
+.brand img { width: 20px; height: 20px; }
+.brand small { font-weight: 500; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 9px; padding: 8px 12px;
+       font: 600 12.5px var(--font); cursor: pointer; background: var(--ink); color: var(--card); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:disabled { opacity: .5; cursor: default; }
+.muted { color: var(--muted); }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--soft); border: 1px solid var(--line); color: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #94a3b8; }
+.dot.ok { background: #16a34a; } .dot.bad { background: #dc2626; } .dot.warm { background: #ca8a04; }
+.spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
