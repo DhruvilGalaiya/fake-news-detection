@@ -30,3 +30,4 @@ extension/*.zip
 
 # run logs (numbers are in reports/metrics.json)
 reports/*.log
+dist/

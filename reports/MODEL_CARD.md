@@ -6,9 +6,9 @@ Real-time assistance for **readers** deciding how much to trust a news article, 
 ## Components
 | Component | Model | Trained on |
 |---|---|---|
-| Content classifier (fast) | TF-IDF word 1-2 + char 3-5 grams → calibrated Linear SVM | 85.6k scrubbed docs (ISOT, WELFake, LIAR2/LIAR, FakeNewsNet) |
+| Content classifier (fast) | TF-IDF word 1-2 + char 3-5 grams → calibrated Linear SVM | 74.9k scrubbed training docs (ISOT, WELFake, LIAR2/LIAR, FakeNewsNet) |
 | Content classifier (deep) | DistilRoBERTa fine-tuned, head+tail 256 tokens | stratified subsample of the same training split |
-| Meta-model ("brain", content half) | LightGBM over base probabilities + 26 stylometric/sentiment signals, isotonic calibration | validation split (blending) |
+| Meta-model ("brain", content half) | Gradient-boosted trees (HistGradientBoosting) over base probabilities + 26 stylometric/sentiment signals, isotonic calibration | validation split (blending) |
 | AI-text likelihood | Fakespot RoBERTa + tabularis ModernBERT + GPT-2 perplexity/burstiness → logistic fuser | human vs. 6-LLM news rewrites (gsingh1-py), story-level split |
 | Sentiment / emotion / subjectivity / lean | cardiffnlp Twitter-RoBERTa, j-hartmann emotion DistilRoBERTa, cffl subjectivity BERT, politicalBiasBERT | off-the-shelf (context signals only) |
 | Stance | DeBERTa-v3-base MNLI+FEVER+ANLI | off-the-shelf |

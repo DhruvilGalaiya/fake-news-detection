@@ -80,7 +80,7 @@ def main(fast: bool = False) -> None:
 
     grids = {
         "passive_aggressive": [PassiveAggressiveClassifier(C=c, max_iter=1000, random_state=SEED, average=True) for c in (0.01, 0.05, 0.1)],
-        "logistic_regression": [LogisticRegression(C=c, max_iter=2000, solver="liblinear") for c in (4, 16, 32)],
+        "logistic_regression": [LogisticRegression(C=c, max_iter=2000, solver="liblinear") for c in (1, 4, 8)],
         "linear_svm": [LinearSVC(C=c) for c in (0.1, 0.3, 1.0)],
         "complement_nb": [ComplementNB(alpha=a) for a in (0.01, 0.03, 0.1)],
     }

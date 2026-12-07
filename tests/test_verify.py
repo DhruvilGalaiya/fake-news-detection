@@ -67,3 +67,18 @@ def test_extract_claimreview_jsonld():
             '"alternateName":"False"}}]}</script></html>')
     assert extract_claimreview(html) == ("Bill Gates was arrested", "False")
     assert extract_claimreview("<html></html>") is None
+
+
+def test_search_all_drops_relative_redirect_urls(monkeypatch):
+    def fake(*rows):
+        async def f(*a, **k):
+            return [search.Evidence(url=u, title=t, provider="t").finalize() for u, t in rows]
+        return f
+
+    monkeypatch.setattr(search, "google_news", fake(("https://apnews.com/article/x", "Real story")))
+    monkeypatch.setattr(search, "ddg_news", fake())
+    monkeypatch.setattr(search, "ddg_factcheck", fake(("/go/v1/AT7Tg-redirect", "does 5g cause covid19")))
+    for name in ("wikipedia", "factcheck_api", "gdelt"):
+        monkeypatch.setattr(search, name, fake())
+    out = asyncio.run(search.search_all("5g covid", "5G spreads COVID"))
+    assert [e.url for e in out] == ["https://apnews.com/article/x"]

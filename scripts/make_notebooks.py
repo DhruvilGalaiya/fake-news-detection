@@ -298,9 +298,9 @@ axes[2].imshow(cm, cmap=viz.BLUES); axes[2].grid(False)
 for (i, j), v in np.ndenumerate(cm): axes[2].text(j, i, f"{v:,}", ha="center", va="center", color="white" if v > cm.max() * 0.5 else viz.TEXT)
 axes[2].set_xticks([0, 1], ["pred fake", "pred real"]); axes[2].set_yticks([0, 1], ["true fake", "true real"]); axes[2].set_title(f"Confusion: {curves[-1][1]}")
 fig.tight_layout(); viz.save(fig, "results_roc_calibration"); plt.show()""",
-    """md:## What the brain relies on (LightGBM gain)""",
+    """md:## What the brain relies on (permutation importance, drop in test macro-F1)""",
     """if "meta" in M:
-    imp = pd.Series(M["meta"]["feature_importance_gain"]).head(15)[::-1]
+    imp = pd.Series(M["meta"]["feature_importance"]).head(15)[::-1]
     fig, ax = plt.subplots(figsize=(6.5, 4.5)); ax.barh(imp.index, imp.values, color=REAL, height=0.6)
     ax.grid(axis="x"); ax.grid(axis="y", visible=False); ax.set_title("Meta-model feature importance (gain)")
     viz.save(fig, "results_meta_importance"); plt.show()""",

@@ -8,7 +8,23 @@
 This is v2 of our PBL project *"Bridging the Gap in Information Verification: A Real-Time Fake News Detection System"*, rebuilt end-to-end. Evaluation is honest, the extension works, and the "brain" weighs real evidence above stylistic guesses.
 
 <!-- RESULTS_START -->
-_Results are being finalised; see reports/RESULTS.md._
+## Results at a glance
+
+| Model | Test accuracy | Macro-F1 | ROC-AUC | Fresh 2025-26 false claims caught (no web) |
+|---|---|---|---|---|
+| passive aggressive | 85.5% | 0.852 | 0.933 | 67.9% |
+| logistic regression | 85.3% | 0.851 | 0.935 | 68.6% |
+| linear svm | 85.6% | 0.853 | 0.935 | 68.7% |
+| complement nb | 80.5% | 0.802 | 0.893 | 53.5% |
+| BiLSTM | 84.6% | 0.843 | 0.935 | 65.6% |
+| distilroberta-base (fine-tuned) | 89.5% | 0.894 | 0.970 | 82.6% |
+| **VeriLens brain (stacked meta-model)** | 90.2% | 0.899 | 0.972 | 80.0% |
+
+**With live verification** (fresh claims, real web searches): 100.0% of fresh 2025-26 false claims flagged and 70.0% of today's true headlines confirmed, with 0.0% of true headlines wrongly flagged. Using news coverage alone (no fact-checkers): 35.0% caught / 70.0% confirmed, which is the better guide for brand-new claims. The deployed false-claim figure is optimistic because those claims are already in the offline fact-check index.
+
+Test = stratified held-out split of the merged, de-duplicated, leakage-scrubbed corpus (articles **and** short claims, which is why accuracy is below the 95-99% often quoted for ISOT alone). Full tables (per source, leave-one-dataset-out, leakage audit, AI-text detection, live verification): [reports/RESULTS.md](reports/RESULTS.md).
+
+![model comparison](reports/figures/results_model_f1.png)
 <!-- RESULTS_END -->
 
 ---
@@ -20,7 +36,7 @@ _Results are being finalised; see reports/RESULTS.md._
 | Data | ISOT/Kaggle only, often double-counted | ISOT + WELFake + LIAR2 + FakeNewsNet, **67k duplicates removed**, plus a **fresh 2025-26 holdout** (5,181 new fact-checks + live RSS) |
 | Leakage | "(Reuters)" datelines left in → inflated 95-99% | Publisher artefacts scrubbed, leakage measured (a one-line rule alone scores 88%) |
 | Evaluation | One random split | In-domain **+ leave-one-dataset-out + fresh holdout + live-web evaluation** |
-| Models | TF-IDF + SVM | PAC / LogReg / SVM / NB, BiLSTM, fine-tuned DistilRoBERTa, **stacked LightGBM meta-model** (calibrated) |
+| Models | TF-IDF + SVM | PAC / LogReg / SVM / NB, BiLSTM, fine-tuned DistilRoBERTa, **stacked gradient-boosting meta-model** (calibrated) |
 | Signals | – | Sentiment, 7-class emotion, subjectivity, political lean, clickbait, manipulative language, **AI-generated-text detection** |
 | Truth | Style only | **Fact-check lookup (54k ClaimReviews) + live web evidence + NLI stance + source credibility** |
 | Extension | Didn't run | MV3: auto-scan, in-page badge, sentence highlights, side-panel report, social-feed chips, right-click verify |
@@ -34,7 +50,7 @@ flowchart LR
     C --> D[Content models<br/>TF-IDF SVM · DistilRoBERTa]
     C --> E[Signals<br/>sentiment · emotion · subjectivity<br/>lean · clickbait · manipulation]
     C --> F[AI-text detector<br/>2 detectors + GPT-2 perplexity → fused]
-    D & E --> G[Stacked meta-model<br/>LightGBM, isotonic-calibrated]
+    D & E --> G[Stacked meta-model<br/>gradient boosting, isotonic-calibrated]
     C --> H[Claim extraction<br/>spaCy NER + check-worthiness]
     H --> I[Fact-check index<br/>54k ClaimReviews, MiniLM]
     H --> J[Live search<br/>Google News RSS · DuckDuckGo · Wikipedia<br/>optional: Fact Check API, GDELT]

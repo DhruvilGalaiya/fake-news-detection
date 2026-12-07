@@ -2,7 +2,7 @@
 
 Base models: calibrated TF-IDF Linear SVM, fine-tuned transformer.
 Meta features: base probabilities + stylometric signals + VADER sentiment + length/type.
-Meta learner: LightGBM, isotonic-calibrated, trained on the validation split (blending) so that
+Meta learner: gradient-boosted trees (sklearn HistGradientBoosting), isotonic-calibrated, trained on the validation split (blending) so that
 the base-model probabilities it sees are out-of-sample.
 """
 

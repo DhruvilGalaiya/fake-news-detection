@@ -63,6 +63,28 @@ def main():
                 line += f" {pct(b.get('accuracy'))} | {num(b.get('f1_macro'))} |"
             out.append(line)
     out.append("")
+    # every model x slice (n >= 200) above the 95% ceiling
+    slice_models = {"Linear SVM": svm, "DistilRoBERTa": M.get("transformer"), "BiLSTM": M.get("bilstm"), "Brain": brain}
+    hi = {}
+    for mname, d in slice_models.items():
+        for key in ("test_by_source", "test_by_text_type"):
+            for sl, r in ((d or {}).get(key) or {}).items():
+                if r["n"] >= 200 and r["accuracy"] > 0.95:
+                    hi.setdefault(sl, []).append(f"{mname} {pct(r['accuracy'])}")
+    lodo = M["classical"]["leave_one_dataset_out_svm"]
+    out += ["### 95% ceiling check", "",
+            "Every training script flags any model, or any test slice with n ≥ 200, above 95% accuracy as a possible "
+            "leak or overfit. **Overall test accuracy is below 95% for every model.** Slices above the ceiling:", ""]
+    out += [f"* **{sl}**: {', '.join(v)}" for sl, v in hi.items()] or ["* none"]
+    out += ["", "Why we think this is dataset style, not memorisation or leakage:", "",
+            "* The test split is untouched, exact- and near-duplicate-free across splits, and scrubbed of datelines, bylines, "
+            "publisher names and share/follow boilerplate (section 4).",
+            "* The train-validation gap is small for the models that score highest (see training details).",
+            "* ISOT's real class is all Reuters wire copy and its fake class is partisan blogs; WELFake is similar. "
+            "House style separates them, but it does not transfer. When a source is left out of training, the SVM reaches only "
+            f"{pct(lodo.get('isot', {}).get('accuracy'))} on ISOT and {pct(lodo.get('welfake', {}).get('accuracy'))} on WELFake (section 3).",
+            "* On short claims (LIAR2), the realistic case for social posts, the same models are at 65-70%. "
+            "That is why live evidence, not the classifier, decides the verdict.", ""]
 
     out += ["## 3. Generalisation: leave-one-dataset-out (Linear SVM)", "",
             "| Held-out source | Accuracy | Macro-F1 | ROC-AUC |", "|---|---|---|---|"]
@@ -109,15 +131,21 @@ def main():
                        f"{pct(s['coverage_decided'])} | {pct(s['accuracy_when_decided'])} |")
         out += ["", "False claims: 2025-26 claims rated false by fact-checkers. True claims: headlines published by trusted outlets in the "
                 "last days (the publishing outlet itself is excluded from the evidence). *web only* removes every fact-checker source, "
-                "so it measures pure corroboration/refutation from news coverage. *factcheck lookup* is optimistic because these claims are "
-                "in the ClaimReview index, which is exactly the situation for viral claims that have already been checked.", ""]
+                "so it measures pure corroboration/refutation from news coverage. *factcheck lookup* and *deployed* are **optimistic for false claims**: the "
+                "false claims come from the same ClaimReview feed the offline index is built from, so the lookup finds them. That is the real "
+                "situation for viral claims that have already been checked, but not for a brand-new rumour. For a never-checked claim, "
+                "expect something close to the *web only* row.", "",
+                "End-to-end examples against the running API (true headline, debunked claim, satire, AI-written story): "
+                "[SMOKE_TESTS.md](SMOKE_TESTS.md).", ""]
 
     if "transformer" in M:
         t = M["transformer"]
         out += ["## 7. Training details", "",
                 f"* Transformer: `{t['base_model']}`, max_len {t['max_len']} (head+tail), {t['train_rows']:,} training rows, "
-                f"{t['epochs']} epochs on Apple M1 (MPS), {t['train_minutes']} min. Batched inference {t.get('latency_ms_per_doc_batched', 0):.1f} ms/doc.",
-                f"* Meta-model: LightGBM on validation-split base-model probabilities + {len(M['meta']['features']) - 2} signals, isotonic calibration."
+                f"up to {t['epochs']} epochs on Apple M1 (MPS) with early stopping on validation F1 "
+                f"({len(t.get('history', []))} epochs run, best = epoch {max(t.get('history') or [{'epoch': 0, 'f1_macro': 0}], key=lambda h: h['f1_macro'])['epoch']}; "
+                f"train-val gap {max(t.get('history') or [{'gap': 0, 'f1_macro': 0}], key=lambda h: h['f1_macro'])['gap'] * 100:.1f} pts), {t['train_minutes']} min. Batched inference {t.get('latency_ms_per_doc_batched', 0):.1f} ms/doc.",
+                f"* Meta-model: gradient-boosted trees (scikit-learn HistGradientBoosting) on validation-split base-model probabilities + {len(M['meta']['features']) - 2} signals, isotonic calibration."
                 if "meta" in M else "", ""]
 
     text = "\n".join(out)
@@ -134,10 +162,11 @@ def main():
     if "verifier" in M:
         d = M["verifier"]["summary"]["deployed"]
         w = M["verifier"]["summary"]["web_only"]
-        head += ["", f"**With live verification** (fresh claims, real web searches): {pct(d['false_claims_caught'])} of new false claims "
+        head += ["", f"**With live verification** (fresh claims, real web searches): {pct(d['false_claims_caught'])} of fresh 2025-26 false claims "
                  f"flagged and {pct(d['true_claims_confirmed'])} of today's true headlines confirmed, with {pct(d['true_claims_wrongly_flagged'])} "
                  f"of true headlines wrongly flagged. Using news coverage alone (no fact-checkers): {pct(w['false_claims_caught'])} caught / "
-                 f"{pct(w['true_claims_confirmed'])} confirmed."]
+                 f"{pct(w['true_claims_confirmed'])} confirmed, which is the better guide for brand-new claims. The deployed false-claim figure is optimistic "
+                 "because those claims are already in the offline fact-check index."]
     head += ["", "Test = stratified held-out split of the merged, de-duplicated, leakage-scrubbed corpus (articles **and** short claims, "
              "which is why accuracy is below the 95-99% often quoted for ISOT alone). Full tables (per source, leave-one-dataset-out, "
              "leakage audit, AI-text detection, live verification): [reports/RESULTS.md](reports/RESULTS.md).", "",

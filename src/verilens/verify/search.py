@@ -184,7 +184,8 @@ async def search_all(query: str, claim: str, timeout: float = HTTP_TIMEOUT + 2) 
     seen, out = set(), []
     for ev in (e for group in results for e in group):
         key = (ev.domain, re.sub(r"\W", "", ev.title.lower())[:80])
-        if ev.url and key not in seen:
+        # drop relative/redirect links (e.g. DDG '/go/v1/...'): no verifiable source, broken in the extension
+        if ev.url.startswith(("http://", "https://")) and key not in seen:
             seen.add(key)
             out.append(ev)
     return out
