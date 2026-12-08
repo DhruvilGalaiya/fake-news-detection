@@ -15,7 +15,7 @@ import logging
 import threading
 from functools import lru_cache
 
-from verilens.config import device
+from verilens.config import device, gpu_exclusive
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +66,8 @@ class AffectModels:
     def _to_dict(scores: list[dict]) -> dict[str, float]:
         return {d["label"].lower(): float(d["score"]) for d in scores}
 
+
+    @gpu_exclusive
     def analyze(self, texts: list[str], batch_size: int = 16) -> list[dict]:
         texts = [(t or " ")[:2000] for t in texts]
         out: list[dict] = [{} for _ in texts]

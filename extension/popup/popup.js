@@ -31,7 +31,9 @@ function show(rec) {
   show(res?.data);
   chrome.storage.session.onChanged.addListener((c) => { if (c[`tab:${tabId}`]) show(c[`tab:${tabId}`].newValue); });
 
-  const h = await chrome.runtime.sendMessage({ type: "HEALTH" });
+  // Health check from this extension page, not the service worker: Chrome's Local Network Access
+  // permission prompt can only be shown for a page, and until it is granted the worker's requests stall.
+  const h = await vlDirectHealth();
   const ready = h?.ok && h.data.ready;
   $("#status").innerHTML = `<span class="dot ${ready ? "ok" : h?.ok ? "warm" : "bad"}"></span> ${ready ? "online" : h?.ok ? "warming up" : "backend offline"}`;
 

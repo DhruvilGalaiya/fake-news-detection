@@ -20,7 +20,7 @@
     const check = window.VeriLensExtract.looksLikeArticle();
     if (!force && !check.ok) return;
     const art = window.VeriLensExtract.extractArticle();
-    if (art.text.split(/\s+/).length < (force ? 15 : 120)) {
+    if (art.text.split(/\s+/).length < (force ? 15 : 60)) { // short satire/news pieces are common
       if (force) UI.setState({ result: null, error: "Not enough article text found on this page — select text and right-click → Verify with VeriLens." });
       return;
     }

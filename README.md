@@ -7,6 +7,10 @@
 
 This is v2 of our PBL project *"Bridging the Gap in Information Verification: A Real-Time Fake News Detection System"*, rebuilt end-to-end. Evaluation is honest, the extension works, and the "brain" weighs real evidence above stylistic guesses.
 
+![VeriLens on a live BBC article: the badge turns to "Verified" and the panel lists the corroborating outlets](reports/figures/verilens_demo.gif)
+
+*Live on a BBC article: verified against The New York Times, The Guardian, CNN and NBC News. Satire sites such as The Onion get a "Satire" verdict; end-to-end examples are in [reports/SMOKE_TESTS.md](reports/SMOKE_TESTS.md).*
+
 <!-- RESULTS_START -->
 ## Results at a glance
 
@@ -77,18 +81,24 @@ Warning flags (AI-generated, clickbait, manipulative or emotional framing, opini
 git clone https://github.com/DhruvilGalaiya/fake-news-detection.git && cd fake-news-detection
 make setup                         # venv + deps + spaCy model
 python scripts/download_models.py  # trained models from the GitHub release (or `make data dataset train`)
-make serve                         # API on http://127.0.0.1:8000  (docs at /docs)
+make serve                         # API on http://127.0.0.1:8000  (docs at /docs); runs on CPU by default
 ```
 
 **Chrome extension:** open `chrome://extensions` → enable *Developer mode* → **Load unpacked** → select the `extension/` folder. Open any news article.
 
-- **Auto-scan:** article pages are detected (JSON-LD / og:type / `<article>`) and checked automatically. A floating badge shows the quick model verdict in under a second, then updates once the web evidence arrives (3–8 s).
+- **Auto-scan:** article pages are detected (JSON-LD / og:type / `<article>`) and checked automatically. A floating badge shows the quick model verdict first (about 5–15 s on a laptop CPU), then updates once the web evidence arrives (another 10–40 s).
 - **Side panel:** click *Full report* for the gauge, reasons, claims checked, evidence cards with links and stance, signal meters, and the model's top words.
 - **Social feeds:** X/Twitter, Reddit, Facebook, LinkedIn, Bluesky and Threads posts get an inline chip as they scroll into view. Click a chip to run the full verification.
 - **Anything else:** select text → right-click → *Verify with VeriLens*, or paste a claim into the side panel.
 - **Settings:** backend URL (local or hosted), toggles, and a list of sites to skip.
 
 Docker: `docker compose up --build` (API on port 8000).
+
+**Troubleshooting**
+
+- *"Backend timed out" or a badge stuck on "Analyzing"*: make sure `make serve` is running and open the VeriLens popup once (it should say **online**). Chrome's Local Network Access protection may ask to allow the extension to reach `127.0.0.1`; backend requests go through an offscreen extension page so that permission applies.
+- *Slow on a Mac*: the server uses the CPU by default because Chrome competes for the Apple GPU. `VERILENS_DEVICE=mps make serve` uses the GPU when it is otherwise idle.
+- *After pulling new code*: click reload on VeriLens in `chrome://extensions`.
 
 ### API
 
@@ -141,6 +151,7 @@ reports/       metrics.json, RESULTS.md, MODEL_CARD.md, figures/
 - **Evidence coverage.** Free search sources rate-limit and miss paywalled or very new stories. Breaking news may be "Unverified" for the first hours.
 - **AI-text detection is a hint.** Paraphrased or lightly edited LLM text is often missed, and some human writing is flagged. It's shown with that caveat and never decides the verdict.
 - **Credibility tiers are opinions.** `configs/trusted_domains.yaml` is editable and should be reviewed for your region.
+- **Speed.** On a laptop CPU a full check takes roughly 15–60 s, because it runs several transformer models and live web searches. A GPU or a hosted server is faster.
 - English only for now.
 
 ## Credits

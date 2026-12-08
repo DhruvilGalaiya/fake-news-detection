@@ -10,7 +10,7 @@ from functools import lru_cache
 import httpx
 import numpy as np
 
-from verilens.config import HTTP_TIMEOUT, USER_AGENT, device
+from verilens.config import HTTP_TIMEOUT, USER_AGENT, device, gpu_exclusive
 from verilens.features.clean import split_sentences
 
 log = logging.getLogger(__name__)
@@ -26,6 +26,9 @@ def embedder():
         return SentenceTransformer(EMBED_MODEL, device=device())
 
 
+
+
+@gpu_exclusive
 def embed(texts: list[str]) -> np.ndarray:
     return embedder().encode(texts, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
 

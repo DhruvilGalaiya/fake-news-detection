@@ -17,7 +17,7 @@ import threading
 import joblib
 import numpy as np
 
-from verilens.config import MODELS_DIR, device
+from verilens.config import MODELS_DIR, device, gpu_exclusive
 from verilens.features.clean import split_sentences
 
 log = logging.getLogger(__name__)
@@ -67,6 +67,8 @@ class AITextDetector:
         human = [d for d in scores if "human" in d["label"].lower() or d["label"].lower() == "label_0"]
         return 1.0 - float(human[0]["score"]) if human else float("nan")
 
+
+    @gpu_exclusive
     def detector_probs(self, texts: list[str], batch_size: int = 8) -> dict[str, np.ndarray]:
         out = {}
         texts = [(t or " ")[:3000] for t in texts]
@@ -88,6 +90,8 @@ class AITextDetector:
                     self._lm = (tok, lm)
         return self._lm
 
+
+    @gpu_exclusive
     def perplexity_features(self, text: str, max_tokens: int = 384) -> dict[str, float]:
         import torch
 

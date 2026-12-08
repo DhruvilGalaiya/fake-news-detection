@@ -27,29 +27,64 @@ async function getSettings() {
   return { ...DEFAULTS, ...s };
 }
 
+/* Backend requests go through an offscreen extension page: Chrome's Local Network Access protection can
+ * stall service-worker fetches to 127.0.0.1 forever, while fetches from an extension page go through. */
+let offscreenReady = null;
+async function ensureOffscreen() {
+  if (!chrome.offscreen) return false;
+  if (!offscreenReady) {
+    offscreenReady = (async () => {
+      const has = chrome.offscreen.hasDocument ? await chrome.offscreen.hasDocument() : false;
+      if (!has) {
+        await chrome.offscreen.createDocument({
+          url: "offscreen/offscreen.html",
+          reasons: ["WORKERS"],
+          justification: "Relay requests to the local VeriLens backend (blocked from the service worker by Local Network Access).",
+        }).catch((e) => { if (!String(e).includes("single offscreen")) throw e; });
+      }
+      return true;
+    })().catch((e) => { offscreenReady = null; console.warn("VeriLens: offscreen relay unavailable", e); return false; });
+  }
+  return offscreenReady;
+}
+
 async function api(path, body, timeoutMs = 25000) {
   const { backendUrl } = await getSettings();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(backendUrl.replace(/\/$/, "") + path, {
-      method: body ? "POST" : "GET",
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
-      const detail = await res.text();
-      throw new Error(`HTTP ${res.status}: ${detail.slice(0, 200)}`);
+  const url = backendUrl.replace(/\/$/, "") + path;
+  const init = {
+    method: body ? "POST" : "GET",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  };
+  let res;
+  if (await ensureOffscreen()) {
+    const r = await chrome.runtime.sendMessage({ target: "verilens-offscreen", type: "FETCH", url, init, timeoutMs });
+    if (!r) throw new Error("Backend not reachable — offscreen relay did not answer");
+    if (!r.ok) {
+      if (r.aborted) throw new Error("Backend timed out");
+      throw new Error(r.error.includes("Failed to fetch") ? "Backend not reachable — is the VeriLens server running?" : r.error);
     }
-    return await res.json();
-  } catch (e) {
-    if (e.name === "AbortError") throw new Error("Backend timed out");
-    if (String(e).includes("Failed to fetch")) throw new Error("Backend not reachable — is the VeriLens server running?");
-    throw e;
-  } finally {
-    clearTimeout(timer);
+    res = { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body, json: async () => JSON.parse(r.body) };
+  } else {
+    // fallback: direct fetch from the service worker
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const local = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(url);
+    try {
+      res = await fetch(url, { ...init, signal: ctrl.signal, ...(local ? { targetAddressSpace: "loopback" } : {}) });
+    } catch (e) {
+      if (e.name === "AbortError") throw new Error("Backend timed out");
+      if (String(e).includes("Failed to fetch")) throw new Error("Backend not reachable — is the VeriLens server running?");
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`HTTP ${res.status}: ${detail.slice(0, 200)}`);
+  }
+  return await res.json();
 }
 
 /* ------------------------------------------------------------------ result store (per tab) */
@@ -90,10 +125,10 @@ async function analyzePage(tabId, payload) {
   await storeResult(tabId, { status: "loading", stage: "fast", input: payload });
   notifyTab(tabId, { type: "VERILENS_LOADING" });
   try {
-    const fast = await api("/analyze", payload, 20000);
+    const fast = await api("/analyze", payload, 60000);
     await storeResult(tabId, { status: "loading", stage: "fast", input: payload, result: fast });
     notifyTab(tabId, { type: "VERILENS_RESULT", stage: "fast", result: fast });
-    const full = await api("/verify", payload, 45000);
+    const full = await api("/verify", payload, 120000);
     await storeResult(tabId, { status: "done", stage: "verified", input: payload, result: full });
     notifyTab(tabId, { type: "VERILENS_RESULT", stage: "verified", result: full });
     await chrome.storage.session.set({ [cacheKey]: { at: Date.now(), result: full } });
@@ -120,7 +155,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "VERIFY_TEXT":
         return verifyText(tabId, msg.text, msg.url, msg.title);
       case "ANALYZE_BATCH":
-        return api("/analyze/batch", { items: msg.items }, 20000);
+        return api("/analyze/batch", { items: msg.items }, 60000);
       case "GET_RESULT":
         return (await chrome.storage.session.get(`tab:${tabId}`))[`tab:${tabId}`] || null;
       case "HEALTH":

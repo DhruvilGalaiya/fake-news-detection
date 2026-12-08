@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import functools
 import os
+import threading
 from pathlib import Path
 
 try:
@@ -55,3 +57,18 @@ def device() -> str:
 
 for _d in (RAW_DIR, PROCESSED_DIR, MODELS_DIR, FIGURES_DIR, CACHE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
+
+
+# One lock for every torch forward pass. Apple MPS (and CUDA streams shared across threads) is not
+# thread-safe: concurrent requests from the extension deadlocked the server inside MPS copies.
+# Re-entrant so a guarded function may call another guarded one.
+GPU_LOCK = threading.RLock()
+
+
+def gpu_exclusive(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with GPU_LOCK:
+            return fn(*args, **kwargs)
+
+    return wrapper

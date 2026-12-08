@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from verilens.config import MODELS_DIR, device
+from verilens.config import MODELS_DIR, device, gpu_exclusive
 
 log = logging.getLogger(__name__)
 DEFAULT_DIR = MODELS_DIR / "transformer"
@@ -60,6 +60,8 @@ class TransformerClassifier:
     def available(self) -> bool:
         return (self.model_dir / "config.json").exists()
 
+
+    @gpu_exclusive
     def predict_proba(self, texts: list[str], batch_size: int = 16) -> np.ndarray:
         import torch
 
@@ -73,6 +75,8 @@ class TransformerClassifier:
             out.append(torch.softmax(logits, -1)[:, 1].cpu().numpy())
         return np.concatenate(out) if out else np.array([])
 
+
+    @gpu_exclusive
     def explain(self, text: str, top_k: int = 10) -> dict:
         """Gradient x input saliency on the 'fake' logit; merges word pieces back into words."""
 

@@ -26,6 +26,8 @@ _YAML_KEYS = {
     "low_credibility": "low_credibility",
 }
 PRETTY = {
+    "theonion.com": "The Onion", "babylonbee.com": "The Babylon Bee", "thefauxy.com": "The Fauxy",
+    "fakingnews.com": "Faking News", "thebeaverton.com": "The Beaverton", "thedailymash.co.uk": "The Daily Mash",
     "reuters.com": "Reuters", "apnews.com": "AP News", "bbc.com": "BBC", "bbc.co.uk": "BBC", "npr.org": "NPR",
     "nytimes.com": "The New York Times", "washingtonpost.com": "The Washington Post", "theguardian.com": "The Guardian",
     "politifact.com": "PolitiFact", "snopes.com": "Snopes", "factcheck.org": "FactCheck.org", "fullfact.org": "Full Fact",

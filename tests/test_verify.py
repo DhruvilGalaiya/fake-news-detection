@@ -82,3 +82,9 @@ def test_search_all_drops_relative_redirect_urls(monkeypatch):
         monkeypatch.setattr(search, name, fake())
     out = asyncio.run(search.search_all("5g covid", "5G spreads COVID"))
     assert [e.url for e in out] == ["https://apnews.com/article/x"]
+
+
+def test_satire_sites_have_readable_names():
+    assert lookup("https://theonion.com/some-story/").tier == "satire"
+    assert lookup("https://theonion.com/some-story/").name == "The Onion"
+    assert lookup("https://thefauxy.com/nvidia-ceo-story/").tier == "satire"

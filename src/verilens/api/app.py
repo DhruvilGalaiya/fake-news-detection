@@ -13,7 +13,9 @@ Endpoints
 from __future__ import annotations
 
 import asyncio
+import faulthandler
 import logging
+import signal
 import threading
 import time
 from collections import defaultdict, deque
@@ -53,6 +55,10 @@ async def lifespan(_: FastAPI):
     threading.Thread(target=_load_brain, daemon=True).start()  # serve /health immediately
     yield
 
+
+# `kill -USR1 <pid>` prints every thread's Python stack to stderr (diagnosing hangs)
+if hasattr(signal, "SIGUSR1"):
+    faulthandler.register(signal.SIGUSR1, all_threads=True)
 
 app = FastAPI(title="VeriLens API", version=__version__, lifespan=lifespan,
               description="Real-time misinformation detection with live evidence verification.")

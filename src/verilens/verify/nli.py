@@ -11,7 +11,7 @@ import threading
 
 import numpy as np
 
-from verilens.config import device
+from verilens.config import device, gpu_exclusive
 
 log = logging.getLogger(__name__)
 NLI_MODEL = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
@@ -37,6 +37,8 @@ class NLIScorer:
                                  for name in ("entail", "neutral", "contra")}
         return self._tok, self._model
 
+
+    @gpu_exclusive
     def score(self, pairs: list[tuple[str, str]], batch_size: int = 16) -> list[dict[str, float]]:
         """pairs: (premise/evidence, hypothesis/claim) -> [{'entailment','neutral','contradiction'}]"""
         import torch

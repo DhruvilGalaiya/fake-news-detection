@@ -32,6 +32,6 @@ $("#save").addEventListener("click", async () => {
 $("#test").addEventListener("click", async () => {
   $("#testResult").textContent = "…";
   await chrome.storage.sync.set({ backendUrl: $("#backendUrl").value.trim().replace(/\/$/, "") });
-  const r = await chrome.runtime.sendMessage({ type: "HEALTH" });
+  const r = await vlDirectHealth();
   $("#testResult").textContent = r?.ok ? (r.data.ready ? "Connected — models ready ✓" : "Connected — models warming up…") : `Failed: ${r?.error}`;
 });

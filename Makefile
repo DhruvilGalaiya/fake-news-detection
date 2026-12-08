@@ -37,7 +37,7 @@ notebooks:        ## regenerate + execute analysis notebooks
 	$(PY) -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/*.ipynb
 
 serve:            ## run the API on http://127.0.0.1:8000
-	$(PY) -m uvicorn verilens.api.app:app --host 127.0.0.1 --port 8000
+	VERILENS_DEVICE=$${VERILENS_DEVICE:-cpu} $(PY) -m uvicorn verilens.api.app:app --host 127.0.0.1 --port 8000
 
 test:
 	$(PY) -m pytest -q

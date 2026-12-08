@@ -39,3 +39,22 @@ async function vlActiveTabId() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab?.id ?? -1;
 }
+
+/* Health check made from an extension page (popup / options / side panel). Chrome's Local Network
+ * Access permission prompt can only be shown for a page; until it is granted, local requests from the
+ * service worker stall. Returns the same {ok, data | error} shape as the background "HEALTH" message. */
+async function vlDirectHealth() {
+  const { backendUrl = "http://127.0.0.1:8000" } = await chrome.storage.sync.get("backendUrl");
+  const url = backendUrl.replace(/\/$/, "") + "/health";
+  const local = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(url);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, ...(local ? { targetAddressSpace: "loopback" } : {}) });
+    return res.ok ? { ok: true, data: await res.json() } : { ok: false, error: `HTTP ${res.status}` };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
