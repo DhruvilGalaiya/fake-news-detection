@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import argparse
 import tarfile
-import urllib.request
 from pathlib import Path
+
+import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
@@ -30,7 +31,16 @@ def main() -> None:
     url = f"https://github.com/{REPO}/releases/download/{a.tag}/{ASSET}"
     dest = ROOT / ASSET
     print("downloading", url)
-    urllib.request.urlretrieve(url, dest)
+    # httpx ships its own CA bundle (certifi); urllib fails on python.org macOS builds without certificates
+    with httpx.stream("GET", url, follow_redirects=True, timeout=httpx.Timeout(30, read=300)) as r, open(dest, "wb") as f:
+        r.raise_for_status()
+        total, done = int(r.headers.get("content-length", 0)), 0
+        for chunk in r.iter_bytes(1 << 20):
+            f.write(chunk)
+            done += len(chunk)
+            if total:
+                print(f"\r  {done / 1e6:.0f} / {total / 1e6:.0f} MB", end="", flush=True)
+    print()
     with tarfile.open(dest) as tar:
         tar.extractall(ROOT, filter="data")
     dest.unlink()
